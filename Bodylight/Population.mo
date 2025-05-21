@@ -846,10 +846,12 @@ end UniformPopulation;
               Text(
                 extent={{-100,-40},{100,80}},
                 textColor={107,45,134},
+                fontSize=20,
                 textString="%name"),
               Text(
                 extent={{-100,-100},{100,-60}},
                 textColor={107,45,134},
+                fontSize=16,
                 textString="State")}),                                 Diagram(
               coordinateSystem(preserveAspectRatio=false)));
 
@@ -858,37 +860,46 @@ end UniformPopulation;
       model StateTransition
         extends Interfaces.OnePort;
 
-        parameter Real k = 0;
+        parameter Types.PopulationChange k;
         Types.PopulationChange rate;
 
-        parameter Boolean allowReverse = true;
-        parameter Boolean useRateInput = false;
+        parameter Boolean allowReverse=true;
+        parameter Boolean useRateInput=false annotation (choices(checkBox=true));
+        parameter Boolean useRateOutput = false annotation (choices(checkBox=true));
         parameter Boolean useDynamicFlowLabeling=false
           annotation (choices(checkBox=true));
-        Boolean labelIn=false
-          "When the outflow should be fully labeled. Accepts an expression."
-          annotation (Dialog(group="Time varying boolean signal", enable=
-                useDynamicFlowLabeling));
-        Boolean labelOut=false
-          "When the outflow should be fully unlabeled. Accepts an expression."
-          annotation (Dialog(group="Time varying boolean signal", enable=
-                useDynamicFlowLabeling));
+        Types.Fraction label;
 
         Types.RealIO.PopulationChangeInput rateInput = rate if useRateInput annotation (Placement(transformation(
                 extent={{-120,-60},{-80,-20}}), iconTransformation(extent={{-120,
                   -60},{-80,-20}})));
 
+        Types.RealIO.PopulationChangeInput labelInput = label if useDynamicFlowLabeling annotation (Placement(transformation(
+                extent={{-20,-20},{20,20}},
+              rotation=90,
+              origin={0,-80}),                  iconTransformation(extent={{-20,-20},
+                  {20,20}},
+              rotation=90,
+              origin={0,-80})));
+
+        Types.RealIO.PopulationChangeOutput popChangeOutput = lpop_a.change if useRateOutput annotation (Placement(transformation(
+                extent={{80,-60},{120,-20}}),   iconTransformation(extent={{80,-60},
+                  {120,-20}})));
       equation
         if not useRateInput then
           rate = k;
         end if;
+
+        if not useDynamicFlowLabeling then
+          label = 0;
+        end if;
+
         // preferred direction
-        lpop_b.label = if labelIn then 1 elseif labelOut then 0 else inStream(
+        lpop_b.label = if useDynamicFlowLabeling then label else inStream(
           lpop_a.label);
 
-        // should not happen
-        lpop_a.label = if labelIn then 1 elseif labelOut then 0 else inStream(
-          lpop_b.label);
+        // should not happen - NO labeling on backward
+        lpop_a.label = inStream(lpop_b.label);
 
         lpop_a.change = if allowReverse or lpop_a.population > lpop_b.population
            then lpop_a.population*rate else 0;
@@ -899,7 +910,7 @@ end UniformPopulation;
                 lineColor={107,45,134},
                 lineThickness=1,
                 fillColor={255,255,255},
-                fillPattern=FillPattern.Solid, visible = DynamicSelect(useDynamicFlowLabeling, useDynamicFlowLabeling and (labelIn or labelOut))), Polygon(
+                fillPattern=FillPattern.Solid, visible = DynamicSelect(useDynamicFlowLabeling, useDynamicFlowLabeling)), Polygon(
                 points={{-80,-30},{40,-30},{40,-30},{40,-50},{80,-20},{-80,-20},{-74,-26},
                     {-80,-30}},
                 lineColor={107,45,134},
@@ -907,8 +918,9 @@ end UniformPopulation;
                 fillColor={102,44,145},
                 fillPattern=FillPattern.Solid),
               Text(
-                extent={{-100,-20},{102,20}},
+                extent={{-80,0},{80,60}},
                 textColor={107,45,134},
+                fontSize=14,
                 textString="%name")}),
                                 Diagram(coordinateSystem(preserveAspectRatio=false)));
 
@@ -965,6 +977,56 @@ end UniformPopulation;
                 lineColor={0,0,0},
                 textString="Pop'")}));
       end ChangeMeasure;
+
+      model LabelMeasure "Measure label on the port"
+        //extends Icons.FlowMeasure;
+        extends Modelica.Icons.RoundSensor;
+
+        Types.RealIO.PopulationOutput population = lpop_a.population "Actual population"
+                               annotation (Placement(transformation(extent={{-20,-20},
+                  {20,20}},
+              rotation=270,
+              origin={0,-60}), iconTransformation(
+              extent={{-20,-20},{20,20}},
+              rotation=90,
+              origin={0,120})));
+        Types.RealIO.FractionOutput label = inStream(lpop_a.label) "Actual label" annotation (Placement(transformation(extent={{-20,-20},
+                  {20,20}},
+              rotation=270,
+              origin={0,-60}), iconTransformation(
+              extent={{20,-20},{-20,20}},
+              rotation=0,
+              origin={-100,40})));
+        Interfaces.LPop_a lpop_a annotation (Placement(transformation(extent={{-10,-110},
+                  {10,-90}}), iconTransformation(extent={{-10,-110},{10,-90}})));
+      equation
+        lpop_a.label = 0;
+        lpop_a.change = 0;
+
+
+        annotation (
+          Documentation(revisions="<html>
+<p><i>2009-2010</i></p>
+<p>Marek Matejak, Charles University, Prague, Czech Republic </p>
+</html>"),       Icon(coordinateSystem(preserveAspectRatio=false, extent={{-100,
+                  -100},{100,100}}),
+                               graphics={
+              Line(
+                points={{0,-100},{-20,-100},{-54,-100},{-70,-82},{-70,0}},
+                color={0,0,0},
+                smooth=Smooth.Bezier,
+                thickness=1),
+              Line(
+                points={{-60,80},{80,80},{62,60}},
+                color={0,0,255}),
+              Line(
+                points={{62,100},{80,80}},
+                color={0,0,255}),
+              Text(
+                extent={{-42,12},{44,-70}},
+                lineColor={0,0,0},
+                textString="Lbl")}));
+      end LabelMeasure;
     end Components;
 
     package Interfaces
