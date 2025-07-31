@@ -450,6 +450,35 @@ input <i>u</i>:
               textString="k",
               lineColor={0,0,255})}));
         end FractionGain;
+
+    block SqDiffIntegrator
+      "Accumulates the time-integrated squared difference between two signals."
+      extends Modelica.Blocks.Interfaces.SI2SO;
+
+    equation
+      der(y) = (u1 - u2)^2;
+
+      annotation (
+        Documentation(info="<html>
+<p>This block calculates the time integral of the squared deviation between inputs u1 and u2:</p>
+<pre>y = ∫ (u1 - u2)² dt</pre>
+<p>If <b>scaleByDuration</b> is true, the output is normalized by the time interval since activation.</p>
+</html>"),
+        Icon(graphics={
+            Rectangle(extent={{-80,80},{80,-80}}, lineColor={0,0,255}),
+            Text(
+              extent={{-34,-6},{34,-64}},
+              textString="s"),
+            Line(points={{-70,-6},{70,-6}}),
+            Text(
+              extent={{-100,-6},{72,56}},
+              textColor={28,108,200},
+              textString="(Δu)"),
+            Text(
+              extent={{38,30},{76,68}},
+              textColor={28,108,200},
+              textString="2")}));
+    end SqDiffIntegrator;
   end Math;
 
   package Interpolation "Empirical Dependence of Two Variables"
@@ -1621,8 +1650,121 @@ input <i>u</i>:
         Boolean reset=false   "reset condition, e.g. 'mod(time, 1) > 0'"  annotation (Dialog(group="Dynamic reset"));
       end partialResetableSignalIcon;
     end Interfaces;
-    annotation ();
+    annotation();
   end Signals;
+
+  block BooleanPulseN
+    "Generate pulse signal of type Boolean, extended with max number of pulses"
+
+    parameter Real width(
+      final min=Modelica.Constants.small,
+      final max=100) = 50 "Width of pulse in % of period"
+      annotation(Dialog(groupImage="modelica://Modelica/Resources/Images/Blocks/Sources/BooleanPulse.png"));
+    parameter Modelica.Units.SI.Time period(final min=Modelica.Constants.small,
+        start=1) "Time for one period";
+    parameter Modelica.Units.SI.Time startTime=0 "Time instant of first pulse";
+    parameter Integer nperiod=-1
+      "Number of periods (< 0 means infinite number of periods)";
+    discrete Real count(start = 0);
+    extends Modelica.Blocks.Interfaces.partialBooleanSource;
+
+  protected
+    parameter Modelica.Units.SI.Time Twidth=period*width/100 "Width of one pulse"
+      annotation (HideResult=true);
+    discrete Modelica.Units.SI.Time pulseStart "Start time of pulse"
+      annotation (HideResult=true);
+  initial equation
+    pulseStart = startTime;
+  //   pre(count) = -1;
+  equation
+    when (nperiod < 0 or pre(count) < nperiod) and sample(startTime, period) then
+      pulseStart = time;
+      count = pre(count)+1;
+    end when;
+    y = time >= pulseStart and time < pulseStart + Twidth;
+    annotation (
+      Icon(coordinateSystem(
+          preserveAspectRatio=true,
+          extent={{-100,-100},{100,100}}), graphics={Text(
+            extent={{-150,-140},{150,-110}},
+            textString="%period"), Line(points={{-80,-70},{-40,-70},{-40,44},{0,
+                44},{0,-70},{40,-70},{40,44},{79,44}})}),
+        Documentation(info="<html>
+<p>
+The Boolean output y is a pulse signal:
+</p>
+
+<p>
+<img src=\"modelica://Modelica/Resources/Images/Blocks/Sources/Pulse.png\"
+     alt=\"Pulse.png\">
+</p>
+</html>"),
+      experiment(
+        StopTime=60,
+        Interval=900,
+        __Dymola_Algorithm="Dassl"));
+  end BooleanPulseN;
+
+  block Stack "Generate discrete real signal in stack on pulse input"
+
+    extends Modelica.Blocks.Interfaces.SignalSource;
+    Modelica.Blocks.Interfaces.BooleanInput u
+      "Connector of Boolean input signal"
+      annotation (Placement(transformation(extent={{-106,-12},{-86,8}})));
+    Integer count(start = 0) "Period count";
+    parameter Real outputVector[:] = {-1, 1, 2};
+
+    Integer wat = size(outputVector, 1);
+  equation
+    when {initial(), u and wat > pre(count)} then
+      count = pre(count) + 1;
+      y = outputVector[count];
+    end when;
+    annotation (
+      Icon(coordinateSystem(
+          preserveAspectRatio=true,
+          extent={{-100,-100},{100,100}}), graphics={
+          Line(points={{-80,68},{-80,-80}}, color={192,192,192}),
+          Polygon(
+            points={{-80,90},{-88,68},{-72,68},{-80,90}},
+            lineColor={192,192,192},
+            fillColor={192,192,192},
+            fillPattern=FillPattern.Solid),
+          Line(points={{-90,-70},{82,-70}}, color={192,192,192}),
+          Polygon(
+            points={{90,-70},{68,-62},{68,-78},{90,-70}},
+            lineColor={192,192,192},
+            fillColor={192,192,192},
+            fillPattern=FillPattern.Solid),
+          Line(points={{-80,-70},{-40,-70},{-40,44},{0,44},{0,-70},{40,-70},{40,
+                44},{79,44}}),
+          Text(
+            extent={{-147,-152},{153,-112}},
+            textString="period=%period")}),
+      Documentation(info="<html>
+<p>
+The Real output y is a pulse signal:
+</p>
+
+<p>
+<img src=\"modelica://Modelica/Resources/Images/Blocks/Sources/Pulse.png\"
+     alt=\"Pulse.png\">
+</p>
+</html>"));
+  end Stack;
+
+  model TestStack
+    BooleanPulseN booleanPulseN(period(displayUnit="s") = 1, startTime(
+          displayUnit="s"))
+      annotation (Placement(transformation(extent={{-66,18},{-46,38}})));
+    Stack stack(startTime(displayUnit="s") = 1, outputVector={-1,1,2,5,10})
+      annotation (Placement(transformation(extent={{-30,22},{-10,42}})));
+  equation
+    connect(booleanPulseN.y, stack.u) annotation (Line(points={{-45,28},{-34,28},
+            {-34,31.8},{-29.6,31.8}}, color={255,0,255}));
+    annotation (Icon(coordinateSystem(preserveAspectRatio=false)), Diagram(
+          coordinateSystem(preserveAspectRatio=false)));
+  end TestStack;
   annotation (Documentation(revisions="<html>
 <p>Copyright (c) 2008-2015, Marek Matej&aacute;k, Charles University in Prague </p>
 <p>All rights reserved. </p>

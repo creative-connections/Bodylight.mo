@@ -846,12 +846,12 @@ end UniformPopulation;
               Text(
                 extent={{-100,-40},{100,80}},
                 textColor={107,45,134},
-                fontSize=20,
+                fontSize=14,
                 textString="%name"),
               Text(
                 extent={{-100,-100},{100,-60}},
                 textColor={107,45,134},
-                fontSize=16,
+                fontSize=14,
                 textString="State")}),                                 Diagram(
               coordinateSystem(preserveAspectRatio=false)));
 
@@ -918,9 +918,9 @@ end UniformPopulation;
                 fillColor={102,44,145},
                 fillPattern=FillPattern.Solid),
               Text(
-                extent={{-80,0},{80,60}},
+                extent={{-140,0},{140,60}},
                 textColor={107,45,134},
-                fontSize=14,
+                fontSize=10,
                 textString="%name")}),
                                 Diagram(coordinateSystem(preserveAspectRatio=false)));
 
@@ -1016,12 +1016,6 @@ end UniformPopulation;
                 color={0,0,0},
                 smooth=Smooth.Bezier,
                 thickness=1),
-              Line(
-                points={{-60,80},{80,80},{62,60}},
-                color={0,0,255}),
-              Line(
-                points={{62,100},{80,80}},
-                color={0,0,255}),
               Text(
                 extent={{-42,12},{44,-70}},
                 lineColor={0,0,0},
